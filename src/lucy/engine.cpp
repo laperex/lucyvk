@@ -13,7 +13,7 @@ void lucy::engine::initialize() {
 	// auto& _window = static_store<lucy::window>();
 	// auto& _events = static_store<lucy::events>();
 	
-	_window.initialize("lucy", { 50, 50 }, { 1920, 1080 });
+	_window.initialize("lucy", { SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED }, { 1920, 1080 });
 	_renderer.init(_window);
 	
 	// lucy::camera cam = { _window, _renderer, _events };

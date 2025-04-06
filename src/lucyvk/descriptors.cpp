@@ -1,13 +1,13 @@
 #include "descriptors.h"
 #include "device.h"
+#include "lucyio/logger.h"
 
 lvk_descriptor_pool lvk_descriptor_allocator_growable::get_pool() {
     lvk_descriptor_pool new_pool;
     if (ready_pools.size() != 0) {
         new_pool = ready_pools.back();
         ready_pools.pop_back();
-    }
-    else {
+    } else {
 	    //need to create a new pool
 	    new_pool = create_pool(sets_per_pool, ratios);
 
@@ -75,27 +75,32 @@ lvk_descriptor_set lvk_descriptor_allocator_growable::allocate(VkDescriptorSetLa
 
 	VkDescriptorSetAllocateInfo alloc_info = {
 		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-		.pNext = pNext,
+		.pNext = VK_NULL_HANDLE,
 
 		.descriptorPool = pool_to_use,
 		.descriptorSetCount = 1,
 		.pSetLayouts = &layout,
 	};
+	
+	dloggln("sjdhiushd\n");
 
 	VkDescriptorSet descriptor_set = VK_NULL_HANDLE;
 	VkResult result = vkAllocateDescriptorSets(device->get_logical_device(), &alloc_info, &descriptor_set);
 
     //allocation failed. Try again
+	// dloggln("sjdhiushd\n");
     if (result == VK_ERROR_OUT_OF_POOL_MEMORY || result == VK_ERROR_FRAGMENTED_POOL) {
         full_pools.push_back(pool_to_use);
 
         pool_to_use = get_pool();
+		// dloggln("pool_to_use");
         alloc_info.descriptorPool = pool_to_use;
 
        vkAllocateDescriptorSets(device->get_logical_device(), &alloc_info, &descriptor_set);
     }
 
     ready_pools.push_back(pool_to_use);
+
     return {
 		._descriptor_set = descriptor_set
 	};

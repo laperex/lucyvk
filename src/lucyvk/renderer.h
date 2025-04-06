@@ -7,6 +7,7 @@
 #include "lucyvk/device.h"
 #include "lucyvk/descriptors.h"
 #include "lucyvk/handles.h"
+#include "lucyvk/materials.h"
 #include "lucyvk/instance.h"
 #include "lucyvk/functions.h"
 // #include "lucyvk/memory.h"
@@ -67,26 +68,6 @@ struct Vertex {
 	glm::vec4 color;
 };
 
-// holds the resources needed for a mesh
-struct GPUMeshBuffers {
-    lvk_buffer index_buffer;
-    lvk_buffer vertex_buffer;
-    VkDeviceAddress vertex_buffer_address;
-};
-
-
-struct GeoSurface {
-    uint32_t start_index;
-    uint32_t count;
-};
-
-struct MeshAsset {
-    std::string name;
-
-    std::vector<GeoSurface> surfaces;
-    GPUMeshBuffers mesh_buffers;
-};
-
 struct GPUDrawPushConstants {
     glm::mat4 world_matrix;
     VkDeviceAddress vertex_buffer;
@@ -96,9 +77,9 @@ struct GPUSceneData {
     glm::mat4 view;
     glm::mat4 proj;
     glm::mat4 viewproj;
-    glm::vec4 ambientColor;
-    glm::vec4 sunlightDirection; // w for sun power
-    glm::vec4 sunlightColor;
+    glm::vec4 ambient_color;
+    glm::vec4 sunlight_direction; // w for sun power
+    glm::vec4 sunlight_color;
 };
 
 
@@ -113,7 +94,8 @@ namespace lucy {
 		lvk_instance instance;
 		lvk_device device;
 		lvk_swapchain swapchain;
-		
+
+		lvk_descriptor_allocator_growable global_descriptor_allocator;		
 		
 		// ----------------------------------------------
 
@@ -129,13 +111,20 @@ namespace lucy {
 		lvk_pipeline_layout mesh_pipeline_layout;
 		
 		lvk_image white_image;
+		lvk_image_view white_image_view;
 		lvk_image black_image;
+		lvk_image_view black_image_view;
 		lvk_image grey_image;
+		lvk_image_view grey_image_view;
 		lvk_image error_checkerboard_image;
 		lvk_image_view error_checkerboard_image_view;
 
 		lvk_sampler default_sampler_linear;
 		lvk_sampler default_sampler_nearest;
+		
+		MaterialInstance default_data;
+		GLTFMetallic_Roughness metal_rough_material;
+
 
 		void init_pipeline();
 		GPUMeshBuffers init_sample_rectangle();
@@ -203,5 +192,8 @@ namespace lucy {
 		std::optional<std::vector<std::shared_ptr<MeshAsset>>> load_GLTF(std::filesystem::path filePath);
 		
 		void destroy();
+		
+		void build_pipelines(GLTFMetallic_Roughness& gltf_metallic_roughness);
+		MaterialInstance write_material(GLTFMetallic_Roughness& gltf_metallic_roughness, lvk_descriptor_allocator_growable& descriptor_allocator, GLTFMetallic_Roughness::MaterialResources& resources, MaterialPass pass);
 	};
 }

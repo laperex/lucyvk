@@ -29,19 +29,19 @@
 
 lucy::renderer::renderer()
 {
-	
+
 }
 
 
 GPUMeshBuffers lucy::renderer::upload_mesh(const std::span<Vertex>& vertices, const std::span<uint32_t>& indices) const {
 	std::size_t vertex_buffer_size = vertices.size_bytes();
 	std::size_t index_buffer_size = indices.size_bytes();
-	
+
 	GPUMeshBuffers mesh_buffers = {
 		.index_buffer = device.create_buffer(
 			VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
 			VMA_MEMORY_USAGE_GPU_ONLY,
-			
+
 			index_buffer_size
 		),
 		.vertex_buffer = device.create_buffer(
@@ -135,17 +135,12 @@ void lucy::renderer::init_pipeline() {
 		},
 
 		.vertex_input_state = lvk::info::vertex_input_state(),
-
 		.input_assembly_state = lvk::info::input_assembly_state(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST),
-		
 		.rasterization_state = lvk::info::rasterization_state(VK_POLYGON_MODE_FILL, VK_CULL_MODE_NONE, VK_FRONT_FACE_CLOCKWISE),
-
 		.multisample_state = lvk::info::multisample_state(),
-
 		.depth_stencil_state = lvk::info::depth_stencil_state(VK_TRUE, VK_TRUE, VK_COMPARE_OP_LESS_OR_EQUAL),
-
 		.color_blend_state = lvk::info::color_blend_state(),
-		
+
 		.color_blend_attachments = {
 			lvk::info::color_blend_attachment()
 		},
@@ -154,27 +149,27 @@ void lucy::renderer::init_pipeline() {
 		// TODO: create_graphics_pipeline with seperate config parameters for below structs
 		.viewport_state = {
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
-			
+
 			.viewportCount = 1,
 			.scissorCount = 1
 		},
-		
+
 		.dynamic_state_array = {
 			VK_DYNAMIC_STATE_VIEWPORT,
 			VK_DYNAMIC_STATE_SCISSOR
 		},
-
-		.rendering_info = {
-			.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR,
-
-			.pNext = VK_NULL_HANDLE,
-
-			.colorAttachmentCount = static_cast<uint32_t>(draw_property.color_format_array.size()),
-    		.pColorAttachmentFormats = draw_property.color_format_array.data(),
-			.depthAttachmentFormat = draw_property.depth_format,
-			.stencilAttachmentFormat = draw_property.stencil_format
-		}
 	};
+
+	// VkPipelineRenderingCreateInfoKHR rendering_info = {
+	// 	.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR,
+
+	// 	.pNext = VK_NULL_HANDLE,
+
+	// 	.colorAttachmentCount = static_cast<uint32_t>(draw_property.color_format_array.size()),
+	// 	.pColorAttachmentFormats = draw_property.color_format_array.data(),
+	// 	.depthAttachmentFormat = draw_property.depth_format,
+	// 	.stencilAttachmentFormat = draw_property.stencil_format
+	// };
 
 	// seperate for each shader type
 	// lvk_descriptor_set_layout descriptor_set_layout = deletor.push(
@@ -200,7 +195,6 @@ void lucy::renderer::init_pipeline() {
 		}
 	));
 
-	mesh_pipeline = deletor.push(device.create_graphics_pipeline(mesh_pipeline_layout, config));
 
 	deletor.destroy(fragment_shader);
 	deletor.destroy(vertex_shader);
@@ -306,7 +300,7 @@ void lucy::renderer::draw_imgui(lre_frame& frame) {
 
 void lucy::renderer::draw_background(lre_frame& frame) {
 	const auto& cmd = frame.command_buffer;
-	
+
 	static float framenumber = 0;
 	float flash = std::abs(std::sin((framenumber++) / 120.f));
 	// flash = 0;
@@ -391,7 +385,7 @@ void lucy::renderer::init(SDL_Window* window) {
 
 	for (auto& frame: frame_array) {
 		frame = create_frame(command_pool);
-		
+
 		std::vector<lvk_descriptor_allocator_growable::lvk_pool_size_ratio> frame_sizes = {
 			{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 3 },
 			{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 3 },
@@ -400,7 +394,7 @@ void lucy::renderer::init(SDL_Window* window) {
 		};
 
 		frame.descriptor_allocator.init(1000, frame_sizes);
-	
+
 		deletor.push_fn([&]() {
 			frame.descriptor_allocator.destroy_pools();
 		});
@@ -416,19 +410,21 @@ void lucy::renderer::init(SDL_Window* window) {
 	// lvk_sampler sampler = deletor.push(device.create_sampler(VK_FILTER_NEAREST, VK_FILTER_NEAREST, VK_SAMPLER_ADDRESS_MODE_REPEAT));
 
 	// device.update_descriptor_set(global_descriptor, 2, &load_image_view, sampler, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 0);
-	
+
+
 	{
 		//3 default textures, white, grey, black. 1 pixel each
 		uint32_t white = glm::packUnorm4x8(glm::vec4(1, 1, 1, 1));
-		// white_image = create_image((void*)&white, VkExtent3D{ 1, 1, 1 }, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT);
 		white_image = deletor.push(device.load_image2((void*)&white, VkExtent3D{1, 1, 1}, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_TYPE_2D));
+		white_image_view = deletor.push(device.create_image_view(white_image, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_COLOR_BIT));
 
 		uint32_t grey = glm::packUnorm4x8(glm::vec4(0.66f, 0.66f, 0.66f, 1));
-		// grey_image = create_image((void*)&grey, VkExtent3D{ 1, 1, 1 }, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT);
 		grey_image = deletor.push(device.load_image2((void*)&grey, VkExtent3D{ 1, 1, 1 }, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_TYPE_2D));
+		grey_image_view = deletor.push(device.create_image_view(grey_image, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_COLOR_BIT));
 
 		uint32_t black = glm::packUnorm4x8(glm::vec4(0, 0, 0, 0));
 		black_image = deletor.push(device.load_image2((void*)&black, VkExtent3D{ 1, 1, 1 }, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_TYPE_2D));
+		black_image_view = deletor.push(device.create_image_view(black_image, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_COLOR_BIT));
 
 		//checkerboard image
 		uint32_t magenta = glm::packUnorm4x8(glm::vec4(1, 0, 1, 1));
@@ -438,20 +434,24 @@ void lucy::renderer::init(SDL_Window* window) {
 				pixels[y * 16 + x] = ((x % 2) ^ (y % 2)) ? magenta: black;
 			}
 		}
+		
+
 		error_checkerboard_image = deletor.push(device.load_image2(pixels.data(), VkExtent3D{ 16, 16, 1 }, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_TYPE_2D));
 		error_checkerboard_image_view = deletor.push(device.create_image_view(error_checkerboard_image, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_COLOR_BIT));
 
 		default_sampler_linear = deletor.push(device.create_sampler(VK_FILTER_LINEAR, VK_FILTER_LINEAR, VK_SAMPLER_ADDRESS_MODE_REPEAT));
 		default_sampler_nearest = deletor.push(device.create_sampler(VK_FILTER_NEAREST, VK_FILTER_NEAREST, VK_SAMPLER_ADDRESS_MODE_REPEAT));
 	}
-	
+
+
 	gpu_descriptor_set_layout = deletor.push(device.create_descriptor_set_layout({
 		lvk::info::descriptor_set_layout_binding(0, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1),
 	}));
-	
+
 	single_image_descriptor_set_layout = deletor.push(device.create_descriptor_set_layout({
 		lvk::info::descriptor_set_layout_binding(0, VK_SHADER_STAGE_FRAGMENT_BIT, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1),
 	}));
+
 
 	test_meshes = load_GLTF("/home/laperex/Programming/C++/LucyVK/assets/basicmesh.glb").value();
 
@@ -461,11 +461,48 @@ void lucy::renderer::init(SDL_Window* window) {
 	}
 
 
-	init_pipeline();
-	rectangle = init_sample_rectangle();
+	// init_pipeline();
+	build_pipelines(metal_rough_material);
+	// default_data = write_material(metal_rough_material, frame_array[i].)
 
-	deletor.push(rectangle.vertex_buffer);
-	deletor.push(rectangle.index_buffer);
+	GLTFMetallic_Roughness::MaterialResources material_resources = {
+		.color_image_view = white_image_view,
+		.color_sampler = default_sampler_linear,
+		.metal_rough_image_view = white_image_view,
+		.metal_rough_sampler = default_sampler_linear,
+	};
+
+	//set the uniform buffer for the material data
+	lvk_buffer material_constants = deletor.push(device.create_buffer(VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU, sizeof(GLTFMetallic_Roughness::MaterialConstants)));
+
+	//write the buffer
+	GLTFMetallic_Roughness::MaterialConstants* scene_uniform_data = static_cast<GLTFMetallic_Roughness::MaterialConstants*>(device.get_device_address(material_constants));
+	scene_uniform_data->color_factors = glm::vec4{1, 1, 1, 1};
+	scene_uniform_data->metal_rough_factors = glm::vec4{1, 0.5, 0, 0};
+
+	material_resources.data_buffer = material_constants;
+	material_resources.data_buffer_offset = 0;
+
+
+	std::vector<lvk_descriptor_allocator_growable::lvk_pool_size_ratio> sizes = {
+		{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1 },
+		{ VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1 }
+	};
+
+	global_descriptor_allocator = { device };
+	global_descriptor_allocator.init(10, sizes);
+	
+	deletor.push_fn([&](){
+		global_descriptor_allocator.destroy_pools();
+	});
+
+
+	default_data = write_material(metal_rough_material, global_descriptor_allocator, material_resources, MaterialPass::MainColor);
+
+	// rectangle = init_sample_rectangle();
+
+	// deletor.push(rectangle.vertex_buffer);
+	// deletor.push(rectangle.index_buffer);
 
 	init_imgui(sdl_window);
 
@@ -476,7 +513,7 @@ void lucy::renderer::init(SDL_Window* window) {
 
 void lucy::renderer::record(lre_frame& frame) {
 	const auto& cmd = frame.command_buffer;
-	
+
 	//write the buffer
 	GPUSceneData* scene_uniform_data = (GPUSceneData*)device.get_device_address(gpu_scene_data_buffer);
 	*scene_uniform_data = scene_data;
@@ -493,6 +530,7 @@ void lucy::renderer::record(lre_frame& frame) {
 		resize_requested = true;
 		return;
 	}
+
 
 	// static lvk_buffer mvp_uniform_buffer = {
 	// 	._buffer = VK_NULL_HANDLE
@@ -516,7 +554,7 @@ void lucy::renderer::record(lre_frame& frame) {
 
 			VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
 			VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
-			
+
 			VMA_MEMORY_USAGE_GPU_ONLY,
 
 			VkExtent3D {
@@ -536,7 +574,7 @@ void lucy::renderer::record(lre_frame& frame) {
 			VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
 
 			VMA_MEMORY_USAGE_GPU_ONLY,
-			
+
 			VkExtent3D {
 				.width = swapchain._extent.width,
 				.height = swapchain._extent.height,
@@ -545,7 +583,7 @@ void lucy::renderer::record(lre_frame& frame) {
 
 			VK_IMAGE_TYPE_2D
 		);
-		
+
 		frame.depth_image_view = device.create_image_view(frame.depth_image, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_DEPTH_BIT);
 	}
 
@@ -582,15 +620,15 @@ void lucy::renderer::submit(const lre_frame& frame) {
 
 	VkSubmitInfo submit_info = {
 		.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-		
+
 		.waitSemaphoreCount = 1,
 		.pWaitSemaphores = &frame.present_semaphore._semaphore,
-		
+
 		.pWaitDstStageMask = &wait_dest,
-		
+
 		.commandBufferCount = 1,
 		.pCommandBuffers = &frame.command_buffer._command_buffer,
-		
+
 		.signalSemaphoreCount = 1,
 		.pSignalSemaphores = &frame.render_semaphore._semaphore,
 	};
@@ -779,7 +817,132 @@ void lucy::renderer::destroy() {
 	device.wait_idle();
 
 	deletor.flush();
-	
+
 	device.destroy();
 	instance.destroy();
+}
+
+void lucy::renderer::build_pipelines(GLTFMetallic_Roughness& gltf_metallic_roughness) {
+	lvk_shader_module vert_shader = device.create_shader_module("shaders/mesh.vert.spv");
+	lvk_shader_module frag_shader = device.create_shader_module("shaders/mesh.frag.spv");
+
+
+	lvk_descriptor_set_layout mat_descriptor_layout = device.create_descriptor_set_layout({
+		lvk::info::descriptor_set_layout_binding(0, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1),
+		lvk::info::descriptor_set_layout_binding(1, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1),
+		lvk::info::descriptor_set_layout_binding(2, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1),
+	});
+
+
+	lvk_pipeline_layout mat_pipeline_layout = device.create_pipeline_layout({
+		VkPushConstantRange {
+			.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
+			.offset = 0,
+			.size = sizeof(GPUDrawPushConstants),
+		}
+	},{
+		gpu_descriptor_set_layout,
+		mat_descriptor_layout
+	});
+
+
+	lvk::config::graphics_pipeline opaque_config = {
+		.shader_stage_array = {
+			lvk::info::shader_stage(VK_SHADER_STAGE_VERTEX_BIT, vert_shader),
+			lvk::info::shader_stage(VK_SHADER_STAGE_FRAGMENT_BIT, frag_shader),
+		},
+
+		.vertex_input_state = lvk::info::vertex_input_state(),
+		.input_assembly_state = lvk::info::input_assembly_state(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST),
+		.rasterization_state = lvk::info::rasterization_state(VK_POLYGON_MODE_FILL, VK_CULL_MODE_NONE, VK_FRONT_FACE_CLOCKWISE),
+		.multisample_state = lvk::info::multisample_state(),
+		.depth_stencil_state = lvk::info::depth_stencil_state(VK_TRUE, VK_TRUE, VK_COMPARE_OP_LESS_OR_EQUAL),
+		.color_blend_state = lvk::info::color_blend_state(),
+
+		.color_blend_attachments = {
+			lvk::info::color_blend_attachment()
+		},
+
+		// TODO: Abstraction [Temporary Structs for Storage only with std::vector]
+		// TODO: create_graphics_pipeline with seperate config parameters for below structs
+		.viewport_state = {
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
+
+			.viewportCount = 1,
+			.scissorCount = 1
+		},
+
+		.dynamic_state_array = {
+			VK_DYNAMIC_STATE_VIEWPORT,
+			VK_DYNAMIC_STATE_SCISSOR
+		},
+	};
+
+
+	lvk::config::graphics_pipeline transparent_config = opaque_config;
+	transparent_config.depth_stencil_state = lvk::info::depth_stencil_state(VK_TRUE, VK_FALSE, VK_COMPARE_OP_GREATER_OR_EQUAL);
+	transparent_config.color_blend_attachments = {
+		lvk::info::color_blend_attachment_additive()
+	};
+	
+	gltf_metallic_roughness = {
+		.opaque_pipeline = {
+			.pipeline = device.create_graphics_pipeline(mat_pipeline_layout, opaque_config, {
+				.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR,
+
+				.pNext = VK_NULL_HANDLE,
+
+				.colorAttachmentCount = static_cast<uint32_t>(draw_property.color_format_array.size()),
+				.pColorAttachmentFormats = draw_property.color_format_array.data(),
+				.depthAttachmentFormat = draw_property.depth_format,
+				.stencilAttachmentFormat = draw_property.stencil_format
+			}),
+
+			.layout = mat_pipeline_layout,
+		},
+
+		.transparent_pipeline = {
+			.pipeline = device.create_graphics_pipeline(mat_pipeline_layout, transparent_config, {
+				.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR,
+
+				.pNext = VK_NULL_HANDLE,
+
+				.colorAttachmentCount = static_cast<uint32_t>(draw_property.color_format_array.size()),
+				.pColorAttachmentFormats = draw_property.color_format_array.data(),
+				.depthAttachmentFormat = draw_property.depth_format,
+				.stencilAttachmentFormat = draw_property.stencil_format
+			}),
+
+			.layout = mat_pipeline_layout,
+		},
+		
+		.material_descriptor_layout = mat_descriptor_layout,
+		.writer = { device },
+	};
+	
+	deletor.destroy(frag_shader);
+	deletor.destroy(vert_shader);
+}
+
+MaterialInstance lucy::renderer::write_material(GLTFMetallic_Roughness& gltf_metallic_roughness, lvk_descriptor_allocator_growable& descriptor_allocator, GLTFMetallic_Roughness::MaterialResources& resources, MaterialPass pass) {
+	MaterialInstance material_instance_data = {
+		.pipeline =
+			(pass == MaterialPass::Transparent) ?
+				&gltf_metallic_roughness.transparent_pipeline:
+				&gltf_metallic_roughness.opaque_pipeline,
+		.material_descriptor_set = descriptor_allocator.allocate(gltf_metallic_roughness.material_descriptor_layout),
+		.pass_type = pass,
+	};
+
+	auto& writer = gltf_metallic_roughness.writer;
+	// auto& resources = gltf_metallic_roughness;
+
+	writer.clear();
+	writer.write_buffer(0, resources.data_buffer, sizeof(GLTFMetallic_Roughness::MaterialConstants), resources.data_buffer_offset, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+	writer.write_image(1, resources.color_image_view, resources.color_sampler, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+	writer.write_image(2, resources.metal_rough_image_view, resources.metal_rough_sampler, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+
+	writer.update_set(material_instance_data.material_descriptor_set);
+
+	return material_instance_data;
 }

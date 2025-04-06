@@ -23,9 +23,6 @@ find_package(Vulkan) # https://cmake.org/cmake/help/latest/module/FindVulkan.htm
 find_package(VulkanMemoryAllocator CONFIG REQUIRED)
 target_link_libraries(main PRIVATE Vulkan::Vulkan GPUOpen::VulkanMemoryAllocator)
 
-# find_package(SDL2 REQUIRED)
-# # include_directories(${SDL2_INCLUDE_DIRS})
-# target_link_libraries(main PRIVATE ${SDL2_LIBRARIES})
 find_package(SDL2 CONFIG REQUIRED)
 target_link_libraries(main
 	PRIVATE
@@ -85,7 +82,7 @@ find_program(glslc_executable NAMES glslc HINTS Vulkan::glslc)
 # COMPILE SHADERS
 #
 
-set(SHADER_SOURCE_DIR "src/shaders")
+set(SHADER_SOURCE_DIR "src/shaders/src")
 set(SHADER_BINARY_DIR ${CMAKE_CURRENT_BINARY_DIR}/shaders)
 
 file(GLOB_RECURSE SHADERS

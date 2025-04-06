@@ -592,12 +592,12 @@ lvk_shader_module lvk_device::create_shader_module(const char* filename) const {
 // 	return pipeline;
 // }
 
-lvk_pipeline lvk_device::create_graphics_pipeline(const VkPipelineLayout pipeline_layout, lvk::config::graphics_pipeline& config) const {
+lvk_pipeline lvk_device::create_graphics_pipeline(const VkPipelineLayout pipeline_layout, lvk::config::graphics_pipeline& config, VkPipelineRenderingCreateInfoKHR rendering_info) const {
 	lvk_pipeline pipeline = {
 		._pipeline = VK_NULL_HANDLE
 	};
 	
-	assert(config.rendering_info.sType == VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR);
+	// assert(rendering_info.sType == VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR);
 	
 	if (config.color_blend_attachments.size()) {
 		config.color_blend_state.pAttachments = config.color_blend_attachments.data();
@@ -617,7 +617,7 @@ lvk_pipeline lvk_device::create_graphics_pipeline(const VkPipelineLayout pipelin
 	VkGraphicsPipelineCreateInfo pipeline_info = {
 		.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
 
-		.pNext = &config.rendering_info,
+		.pNext = &rendering_info,
 
 		.stageCount = static_cast<uint32_t>(config.shader_stage_array.size()),
 		.pStages = config.shader_stage_array.data(),
@@ -977,6 +977,7 @@ void lvk_device::create_descriptor_set_array(const lvk_descriptor_set* descripto
 		.descriptorSetCount = descriptor_set_layout_array_size,
 		.pSetLayouts = descriptor_set_layout_array,
 	};
+
 
 	if (vkAllocateDescriptorSets(this->_device, &allocate_info, (VkDescriptorSet*)descriptor_set_array) != VK_SUCCESS) {
 		throw std::runtime_error("descriptor_set allocation failed!");

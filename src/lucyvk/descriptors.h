@@ -14,7 +14,7 @@ public:
 
 
 private:
-	const lvk_device* device;
+	const lvk_device* device = VK_NULL_HANDLE;
 
 	std::vector<lvk_pool_size_ratio> ratios;
 	std::vector<lvk_descriptor_pool> full_pools;
@@ -50,7 +50,7 @@ private:
 
 	std::vector<VkWriteDescriptorSet> writes;
 
-	const lvk_device* device;
+	const lvk_device* device = VK_NULL_HANDLE;
 
 public:
 	lvk_descriptor_writer(const lvk_device& device): device(&device) {}

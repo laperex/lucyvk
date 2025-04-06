@@ -27,7 +27,7 @@ namespace lvk::config {
 		VkPipelineViewportStateCreateInfo viewport_state;
 		std::vector<VkDynamicState> dynamic_state_array;
 
-		VkPipelineRenderingCreateInfoKHR rendering_info;
+		// VkPipelineRenderingCreateInfoKHR rendering_info;
 	};
 	
 	struct graphics_pipeline_properties {

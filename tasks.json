@@ -1,0 +1,35 @@
+{
+	// See https://go.microsoft.com/fwlink/?LinkId=733558
+	// for the documentation about the tasks.json format
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Format Verilog",
+			"type": "shell",
+			"command": "verible-verilog-format",
+			"args": [
+				"--indentation_spaces 4",
+				"-i",
+				"${file}"
+			],
+			"problemMatcher": []
+		},
+		{
+			"label": "Format Verilog File",
+			"type": "shell",
+			"command": "fix_spacing",
+			"args": [
+				"${file}"
+			],
+			"problemMatcher": []
+		},
+		// {
+		// 	"label": "Format Verilog File",
+		// 	"dependsOn": [
+		// 		"Format Verilog",
+		// 		"Fix Verilog Spacing"
+		// 	],
+		// 	"problemMatcher": []
+		// }
+	]
+}
