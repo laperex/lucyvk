@@ -303,10 +303,12 @@ void lucy::renderer::draw_background(lre_frame& frame) {
 
 	static float framenumber = 0;
 	float flash = std::abs(std::sin((framenumber++) / 120.f));
-	// flash = 0;
+	flash = 0;
 
 	cmd.clear_color_image(frame.draw_image, VK_IMAGE_LAYOUT_GENERAL, { { 0.0f, 0.0f, flash, 1.0f } }, VK_IMAGE_ASPECT_COLOR_BIT);
 }
+
+// void 
 
 void lucy::renderer::draw_geometry(lre_frame& frame) {
 	const auto& cmd = frame.command_buffer;
@@ -329,39 +331,100 @@ void lucy::renderer::draw_geometry(lre_frame& frame) {
 		})
 	);
 
-	cmd.bind_pipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, mesh_pipeline);
-	{
-		lvk_descriptor_set image_set = frame.descriptor_allocator.allocate(single_image_descriptor_set_layout);
-		{
-			lvk_descriptor_writer writer = { device };
-			writer.write_image(0, error_checkerboard_image_view, default_sampler_nearest, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+	// cmd.bind_pipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, mesh_pipeline);
+	// {
+	// 	lvk_descriptor_set image_set = frame.descriptor_allocator.allocate(single_image_descriptor_set_layout);
+	// 	{
+	// 		lvk_descriptor_writer writer = { device };
+	// 		writer.write_image(0, error_checkerboard_image_view, default_sampler_nearest, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
 
-			writer.update_set(image_set);
-		}
+	// 		writer.update_set(image_set);
+	// 	}
 
-		cmd.bind_descriptor_set(VK_PIPELINE_BIND_POINT_GRAPHICS, mesh_pipeline_layout, { image_set });
+	// 	cmd.bind_descriptor_set(VK_PIPELINE_BIND_POINT_GRAPHICS, mesh_pipeline_layout, { image_set });
+	// }
+
+	// GPUDrawPushConstants push_constants;
+	// glm::mat4 view = glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -5));
+	// // camera projection
+	// glm::mat4 projection = glm::perspective(glm::radians(70.f), (float)frame.draw_image._extent.width / (float)frame.draw_image._extent.height, 10000.f, 0.1f);
+
+	// // invert the Y direction on projection matrix so that we are more similar
+	// // to opengl and gltf axis
+	// projection[1][1] *= -1;
+
+	// push_constants.world_matrix = mvp.projection * mvp.view * mvp.model;
+	// // push_constants.world_matrix = glm::mat4{ 1.f };
+	// // push_constants.vertexBuffer = rectangle.vertexBufferAddress;
+	// push_constants.vertex_buffer = test_meshes[2]->mesh_buffers.vertex_buffer_address;
+
+	// cmd.push_constants(mesh_pipeline_layout, VK_SHADER_STAGE_VERTEX_BIT, 0, push_constants);
+	// cmd.bind_index_buffer(test_meshes[2]->mesh_buffers.index_buffer, 0, VK_INDEX_TYPE_UINT32);
+
+	// cmd.draw_indexed(test_meshes[2]->surfaces[0].count, 1, test_meshes[2]->surfaces[0].start_index, 0, 0);
+	
+	// GPUSceneData* sceneUniformData = (GPUSceneData*)gpu_scene_data_buffer.allocation->GetMappedData();
+	// *sceneUniformData = scene_data;
+
+	// //create a descriptor set that binds that buffer and update it
+	// VkDescriptorSet globalDescriptor = get_current_frame()._frameDescriptors.allocate(_device, _gpuSceneDataDescriptorLayout);
+
+	// DescriptorWriter writer;
+	// writer.write_buffer(0, gpuSceneDataBuffer.buffer, sizeof(GPUSceneData), 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+	// writer.update_set(_device, globalDescriptor);
+
+	
+	//write the buffer
+	GPUSceneData* scene_uniform_data = (GPUSceneData*)device.get_device_address(gpu_scene_data_buffer);
+	*scene_uniform_data = scene_data;
+
+	//create a descriptor set that binds that buffer and update it
+	VkDescriptorSet global_descriptor = frame.descriptor_allocator.allocate(gpu_descriptor_set_layout);
+
+	lvk_descriptor_writer writer = { device };
+	writer.write_buffer(0, gpu_scene_data_buffer, sizeof(GPUSceneData), 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+	writer.update_set(global_descriptor);
+
+	for (const RenderObject& draw : main_draw_context.opaque_surfaces) {
+		vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->pipeline->pipeline);
+		vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->pipeline->layout, 0, 1, &global_descriptor, 0, nullptr);
+		vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->pipeline->layout, 1, 1, &draw.material->material_descriptor_set._descriptor_set, 0, nullptr);
+
+		vkCmdBindIndexBuffer(cmd, draw.index_buffer, 0, VK_INDEX_TYPE_UINT32);
+
+		GPUDrawPushConstants push_constants;
+		push_constants.vertex_buffer = draw.vertex_buffer_address;
+		push_constants.world_matrix = draw.transform;
+		vkCmdPushConstants(cmd, draw.material->pipeline->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(GPUDrawPushConstants), &push_constants);
+
+		vkCmdDrawIndexed(cmd,draw.index_count, 1, draw.first_index, 0, 0);
 	}
 
-	GPUDrawPushConstants push_constants;
-	glm::mat4 view = glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -5));
+	cmd.end_rendering();
+}
+
+void lucy::renderer::update_scene() {
+	main_draw_context.opaque_surfaces.clear();
+
+	loaded_nodes["Suzanne"]->Draw(glm::mat4{1.f}, main_draw_context);	
+
+	scene_data.view = mvp.view;
 	// camera projection
-	glm::mat4 projection = glm::perspective(glm::radians(70.f), (float)frame.draw_image._extent.width / (float)frame.draw_image._extent.height, 10000.f, 0.1f);
+	scene_data.proj = mvp.projection;
 
 	// invert the Y direction on projection matrix so that we are more similar
 	// to opengl and gltf axis
-	projection[1][1] *= -1;
+	scene_data.proj[1][1] *= -1;
+	scene_data.viewproj = scene_data.proj * scene_data.view;
 
-	push_constants.world_matrix = mvp.projection * mvp.view * mvp.model;
-	// push_constants.world_matrix = glm::mat4{ 1.f };
-	// push_constants.vertexBuffer = rectangle.vertexBufferAddress;
-	push_constants.vertex_buffer = test_meshes[2]->mesh_buffers.vertex_buffer_address;
+	//some default lighting parameters
+	scene_data.ambient_color = glm::vec4(.8f);
+	scene_data.sunlight_color = glm::vec4(1.f);
+	scene_data.sunlight_direction = glm::vec4(0, 1, 0.5, 1.f);
 
-	cmd.push_constants(mesh_pipeline_layout, VK_SHADER_STAGE_VERTEX_BIT, 0, push_constants);
-	cmd.bind_index_buffer(test_meshes[2]->mesh_buffers.index_buffer, 0, VK_INDEX_TYPE_UINT32);
-
-	cmd.draw_indexed(test_meshes[2]->surfaces[0].count, 1, test_meshes[2]->surfaces[0].start_index, 0, 0);
-
-	cmd.end_rendering();
+	for (int i = 0; i < 3; i++) {
+		loaded_nodes["Cube"]->Draw(glm::translate(glm::mat4(1.f), glm::vec3(4, 3 * i, 4)), main_draw_context);	
+	}
 }
 
 
@@ -498,6 +561,20 @@ void lucy::renderer::init(SDL_Window* window) {
 
 
 	default_data = write_material(metal_rough_material, global_descriptor_allocator, material_resources, MaterialPass::MainColor);
+	
+	for (auto& m : test_meshes) {
+		std::shared_ptr<MeshNode> newNode = std::make_shared<MeshNode>();
+		newNode->mesh = m;
+
+		newNode->local_transform = glm::mat4{ 1.f };
+		newNode->world_transform = glm::mat4{ 1.f };
+
+		for (auto& s : newNode->mesh->surfaces) {
+			s.material = std::make_shared<GLTFMaterial>(default_data);
+		}
+
+		loaded_nodes[m->name] = std::move(newNode);
+	}
 
 	// rectangle = init_sample_rectangle();
 
@@ -513,17 +590,7 @@ void lucy::renderer::init(SDL_Window* window) {
 
 void lucy::renderer::record(lre_frame& frame) {
 	const auto& cmd = frame.command_buffer;
-
-	//write the buffer
-	GPUSceneData* scene_uniform_data = (GPUSceneData*)device.get_device_address(gpu_scene_data_buffer);
-	*scene_uniform_data = scene_data;
-
-	//create a descriptor set that binds that buffer and update it
-	VkDescriptorSet global_descriptor = frame.descriptor_allocator.allocate(gpu_descriptor_set_layout);
-
-	lvk_descriptor_writer writer = { device };
-	writer.write_buffer(0, gpu_scene_data_buffer, sizeof(GPUSceneData), 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-	writer.update_set(global_descriptor);
+	update_scene();
 
 
 	if (device.swapchain_acquire_next_image(swapchain, &frame.swapchain_image_index, frame.present_semaphore, VK_NULL_HANDLE) == VK_ERROR_OUT_OF_DATE_KHR) {

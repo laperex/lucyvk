@@ -75,9 +75,15 @@ struct GPUMeshBuffers {
 };
 
 
+struct GLTFMaterial {
+	MaterialInstance data;
+};
+
+
 struct GeoSurface {
     uint32_t start_index;
     uint32_t count;
+	std::shared_ptr<GLTFMaterial> material;
 };
 
 struct MeshAsset {
@@ -92,7 +98,7 @@ struct DrawContext;
 // base class for a renderable dynamic object
 class IRenderable {
 
-    virtual void draw(const glm::mat4& top_matrix, DrawContext& ctx) = 0;
+    virtual void Draw(const glm::mat4& top_matrix, DrawContext& ctx) = 0;
 };
 
 // implementation of a drawable scene node.
@@ -114,11 +120,11 @@ struct Node : public IRenderable {
         }
     }
  
-    virtual void draw(const glm::mat4& top_matrix, DrawContext& ctx)
+    virtual void Draw(const glm::mat4& top_matrix, DrawContext& ctx)
     {
         // draw children
         for (auto& c: children) {
-            c->draw(top_matrix, ctx);
+            c->Draw(top_matrix, ctx);
         }
     }
 };
@@ -136,7 +142,7 @@ struct RenderObject {
 };
 
 struct DrawContext {
-	std::vector<RenderObject> OpaqueSurfaces;
+	std::vector<RenderObject> opaque_surfaces;
 };
 
 struct MeshNode : public Node {

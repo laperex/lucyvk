@@ -124,6 +124,8 @@ namespace lucy {
 		
 		MaterialInstance default_data;
 		GLTFMetallic_Roughness metal_rough_material;
+		std::unordered_map<std::string, std::shared_ptr<Node>> loaded_nodes;
+		DrawContext main_draw_context;
 
 
 		void init_pipeline();
@@ -169,6 +171,8 @@ namespace lucy {
 		void draw_background(lre_frame& frame);
 		void draw_geometry(lre_frame& frame);
 		
+		void update_scene();
+	
 		bool resize_requested = false;
 
 		void record(lre_frame& frame);

@@ -81,8 +81,6 @@ lvk_descriptor_set lvk_descriptor_allocator_growable::allocate(VkDescriptorSetLa
 		.descriptorSetCount = 1,
 		.pSetLayouts = &layout,
 	};
-	
-	dloggln("sjdhiushd\n");
 
 	VkDescriptorSet descriptor_set = VK_NULL_HANDLE;
 	VkResult result = vkAllocateDescriptorSets(device->get_logical_device(), &alloc_info, &descriptor_set);
