@@ -10,6 +10,6 @@ namespace lucy {
 
 		void initialize(const char* name, const glm::ivec2 offset, const glm::ivec2 size);
 
-		glm::ivec2 size();
+		glm::ivec2 size() const;
 	};
 }

@@ -10,7 +10,7 @@ void lucy::window::initialize(const char* name, const glm::ivec2 offset, const g
 	}
 }
 
-glm::ivec2 lucy::window::size() {
+glm::ivec2 lucy::window::size() const {
 	glm::ivec2 s;
 	SDL_GetWindowSize(window, &s.x, &s.y);
 	return s;
