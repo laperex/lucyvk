@@ -18,7 +18,7 @@ struct MaterialPipeline {
 };
 
 struct MaterialInstance {
-    MaterialPipeline* pipeline;
+    MaterialPipeline* mat_pipeline;
     lvk_descriptor_set material_descriptor_set;
     MaterialPass pass_type;
 };

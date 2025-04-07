@@ -379,25 +379,29 @@ void lucy::renderer::draw_geometry(lre_frame& frame) {
 	*scene_uniform_data = scene_data;
 
 	//create a descriptor set that binds that buffer and update it
-	VkDescriptorSet global_descriptor = frame.descriptor_allocator.allocate(gpu_descriptor_set_layout);
+	lvk_descriptor_set global_descriptor = frame.descriptor_allocator.allocate(gpu_descriptor_set_layout);
 
 	lvk_descriptor_writer writer = { device };
 	writer.write_buffer(0, gpu_scene_data_buffer, sizeof(GPUSceneData), 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
 	writer.update_set(global_descriptor);
 
 	for (const RenderObject& draw : main_draw_context.opaque_surfaces) {
-		vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->pipeline->pipeline);
-		vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->pipeline->layout, 0, 1, &global_descriptor, 0, nullptr);
-		vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->pipeline->layout, 1, 1, &draw.material->material_descriptor_set._descriptor_set, 0, nullptr);
+		cmd.bind_pipeline(VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->mat_pipeline->pipeline);
+		// cmd.bind_descriptor_set(VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->mat_pipeline->layout, { global_descriptor, draw.material->material_descriptor_set });
+		vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->mat_pipeline->layout, 0, 1, &global_descriptor._descriptor_set, 0, nullptr);
+		vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, draw.material->mat_pipeline->layout, 1, 1, &draw.material->material_descriptor_set._descriptor_set, 0, nullptr);
 
-		vkCmdBindIndexBuffer(cmd, draw.index_buffer, 0, VK_INDEX_TYPE_UINT32);
+		cmd.bind_index_buffer(draw.index_buffer, 0, VK_INDEX_TYPE_UINT32);
 
-		GPUDrawPushConstants push_constants;
-		push_constants.vertex_buffer = draw.vertex_buffer_address;
-		push_constants.world_matrix = draw.transform;
-		vkCmdPushConstants(cmd, draw.material->pipeline->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(GPUDrawPushConstants), &push_constants);
+		cmd.push_constants(draw.material->mat_pipeline->layout, VK_SHADER_STAGE_VERTEX_BIT, 0,
+			GPUDrawPushConstants {
+				.world_matrix = draw.transform,
+				.vertex_buffer = draw.vertex_buffer_address
+			}
+		);
 
-		vkCmdDrawIndexed(cmd,draw.index_count, 1, draw.first_index, 0, 0);
+		// vkCmdDrawIndexed(cmd,draw.index_count, 1, draw.first_index, 0, 0);
+		cmd.draw_indexed(draw.index_count, 1, draw.first_index, 0, 0);
 	}
 
 	cmd.end_rendering();
@@ -894,14 +898,14 @@ void lucy::renderer::build_pipelines(GLTFMetallic_Roughness& gltf_metallic_rough
 	lvk_shader_module frag_shader = device.create_shader_module("shaders/mesh.frag.spv");
 
 
-	lvk_descriptor_set_layout mat_descriptor_layout = device.create_descriptor_set_layout({
+	lvk_descriptor_set_layout mat_descriptor_layout = deletor.push(device.create_descriptor_set_layout({
 		lvk::info::descriptor_set_layout_binding(0, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1),
 		lvk::info::descriptor_set_layout_binding(1, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1),
 		lvk::info::descriptor_set_layout_binding(2, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1),
-	});
+	}));
 
 
-	lvk_pipeline_layout mat_pipeline_layout = device.create_pipeline_layout({
+	lvk_pipeline_layout mat_pipeline_layout = deletor.push(device.create_pipeline_layout({
 		VkPushConstantRange {
 			.stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
 			.offset = 0,
@@ -910,7 +914,7 @@ void lucy::renderer::build_pipelines(GLTFMetallic_Roughness& gltf_metallic_rough
 	},{
 		gpu_descriptor_set_layout,
 		mat_descriptor_layout
-	});
+	}));
 
 
 	lvk::config::graphics_pipeline opaque_config = {
@@ -954,7 +958,7 @@ void lucy::renderer::build_pipelines(GLTFMetallic_Roughness& gltf_metallic_rough
 	
 	gltf_metallic_roughness = {
 		.opaque_pipeline = {
-			.pipeline = device.create_graphics_pipeline(mat_pipeline_layout, opaque_config, {
+			.pipeline = deletor.push(device.create_graphics_pipeline(mat_pipeline_layout, opaque_config, {
 				.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR,
 
 				.pNext = VK_NULL_HANDLE,
@@ -963,13 +967,13 @@ void lucy::renderer::build_pipelines(GLTFMetallic_Roughness& gltf_metallic_rough
 				.pColorAttachmentFormats = draw_property.color_format_array.data(),
 				.depthAttachmentFormat = draw_property.depth_format,
 				.stencilAttachmentFormat = draw_property.stencil_format
-			}),
+			})),
 
 			.layout = mat_pipeline_layout,
 		},
 
 		.transparent_pipeline = {
-			.pipeline = device.create_graphics_pipeline(mat_pipeline_layout, transparent_config, {
+			.pipeline = deletor.push(device.create_graphics_pipeline(mat_pipeline_layout, transparent_config, {
 				.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR,
 
 				.pNext = VK_NULL_HANDLE,
@@ -978,7 +982,7 @@ void lucy::renderer::build_pipelines(GLTFMetallic_Roughness& gltf_metallic_rough
 				.pColorAttachmentFormats = draw_property.color_format_array.data(),
 				.depthAttachmentFormat = draw_property.depth_format,
 				.stencilAttachmentFormat = draw_property.stencil_format
-			}),
+			})),
 
 			.layout = mat_pipeline_layout,
 		},
@@ -993,7 +997,7 @@ void lucy::renderer::build_pipelines(GLTFMetallic_Roughness& gltf_metallic_rough
 
 MaterialInstance lucy::renderer::write_material(GLTFMetallic_Roughness& gltf_metallic_roughness, lvk_descriptor_allocator_growable& descriptor_allocator, GLTFMetallic_Roughness::MaterialResources& resources, MaterialPass pass) {
 	MaterialInstance material_instance_data = {
-		.pipeline =
+		.mat_pipeline =
 			(pass == MaterialPass::Transparent) ?
 				&gltf_metallic_roughness.transparent_pipeline:
 				&gltf_metallic_roughness.opaque_pipeline,

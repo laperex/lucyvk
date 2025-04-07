@@ -40,19 +40,19 @@ namespace lucy {
 		void update();
 
 		bool& quit();
-		const bool& resized();
+		bool resized() const;
 		
-		bool key_pressed(SDL_Scancode scancode);
-		bool key_toggled(SDL_Scancode scancode);
+		bool key_pressed(SDL_Scancode scancode) const;
+		bool key_toggled(SDL_Scancode scancode) const;
 		
-		bool key_pressed(const std::vector<SDL_Scancode> scancode);
-		bool key_toggled(const std::vector<SDL_Scancode> scancode);
+		bool key_pressed(const std::vector<SDL_Scancode> scancode) const;
+		bool key_toggled(const std::vector<SDL_Scancode> scancode) const;
 		
-		bool button_pressed(const uint32_t button);
-		bool scroll_up();
-		bool scroll_down();
+		bool button_pressed(const uint32_t button) const;
+		bool scroll_up() const;
+		bool scroll_down() const;
 
-		glm::ivec2 cursor_position();
-		glm::vec2 cursor_position_normalized(float posx, float posy, float width, float height);
+		glm::ivec2 cursor_position() const;
+		glm::vec2 cursor_position_normalized(float posx, float posy, float width, float height) const;
 	};
 }

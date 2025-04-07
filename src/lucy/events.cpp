@@ -89,19 +89,19 @@ bool& lucy::events::quit() {
 	return is_quit;
 }
 
-const bool& lucy::events::resized() {
+bool lucy::events::resized() const {
 	return is_resized;
 }
 
-bool lucy::events::key_pressed(SDL_Scancode scancode) {
+bool lucy::events::key_pressed(SDL_Scancode scancode) const {
 	return keyboard_pressed.contains(scancode);
 }
 
-bool lucy::events::key_toggled(SDL_Scancode scancode) {
+bool lucy::events::key_toggled(SDL_Scancode scancode) const {
 	return keyboard_toggled.contains(scancode);
 }
 
-bool lucy::events::key_toggled(const std::vector<SDL_Scancode> scancode) {
+bool lucy::events::key_toggled(const std::vector<SDL_Scancode> scancode) const {
 	for (auto& key: scancode) {
 		if (!keyboard_toggled.contains(key)) {
 			return false;
@@ -111,7 +111,7 @@ bool lucy::events::key_toggled(const std::vector<SDL_Scancode> scancode) {
 	return true;
 }
 
-bool lucy::events::key_pressed(const std::vector<SDL_Scancode> scancode) {
+bool lucy::events::key_pressed(const std::vector<SDL_Scancode> scancode) const {
 	for (auto& key: scancode) {
 		if (!keyboard_toggled.contains(key)) {
 			return false;
@@ -121,23 +121,23 @@ bool lucy::events::key_pressed(const std::vector<SDL_Scancode> scancode) {
 	return true;
 }
 
-bool lucy::events::button_pressed(const uint32_t button) {
+bool lucy::events::button_pressed(const uint32_t button) const {
 	return mouse_pressed.contains(button);
 }
 
-bool lucy::events::scroll_up() {
+bool lucy::events::scroll_up() const {
 	return mouse_wheel_scroll > 0;
 }
 
-bool lucy::events::scroll_down() {
+bool lucy::events::scroll_down() const {
 	return mouse_wheel_scroll < 0;
 }
 
-glm::ivec2 lucy::events::cursor_position() {
+glm::ivec2 lucy::events::cursor_position() const {
 	return _cursor_pos;
 }
 
-glm::vec2 lucy::events::cursor_position_normalized(float posx, float posy, float width, float height) {
+glm::vec2 lucy::events::cursor_position_normalized(float posx, float posy, float width, float height) const {
 	return {
 		((_cursor_pos.x - posx) / (width * 0.5)) - 1.0,
 		1.0 - ((_cursor_pos.y - posy) / (height * 0.5))
