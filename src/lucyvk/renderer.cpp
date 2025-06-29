@@ -420,11 +420,14 @@ void lucy::renderer::update_scene() {
 	// to opengl and gltf axis
 	scene_data.proj[1][1] *= -1;
 	scene_data.viewproj = scene_data.proj * scene_data.view;
+	
+	static int fram_no = 0;
+	fram_no++;
 
 	//some default lighting parameters
 	scene_data.ambient_color = glm::vec4(.8f);
 	scene_data.sunlight_color = glm::vec4(1.f);
-	scene_data.sunlight_direction = glm::vec4(0, 1, 0.5, 1.f);
+	scene_data.sunlight_direction = glm::vec4(std::cos(fram_no / 100), 1, std::sin(fram_no / 100), 1.f);
 
 	for (int i = 0; i < 3; i++) {
 		loaded_nodes["Cube"]->Draw(glm::translate(glm::mat4(1.f), glm::vec3(4, 3 * i, 4)), main_draw_context);	
@@ -501,7 +504,6 @@ void lucy::renderer::init(SDL_Window* window) {
 				pixels[y * 16 + x] = ((x % 2) ^ (y % 2)) ? magenta: black;
 			}
 		}
-		
 
 		error_checkerboard_image = deletor.push(device.load_image2(pixels.data(), VkExtent3D{ 16, 16, 1 }, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_TYPE_2D));
 		error_checkerboard_image_view = deletor.push(device.create_image_view(error_checkerboard_image, VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_COLOR_BIT));
